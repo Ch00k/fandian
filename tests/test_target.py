@@ -1,9 +1,10 @@
 import subprocess
+import sys
 
 import pytest
 from conftest import FOCUS, PROFILE, write
 
-from fandian import target
+from fandian import main, target
 from fandian.header import HeaderError
 
 
@@ -107,6 +108,24 @@ def test_a_repository_is_cloned_into_the_cache_and_brought_up_to_date(
     subprocess.run([*git, "commit", "-q", "-am", "another port"], check=True)
 
     assert target.load(f"file://{project}").instance.port == 9000
+
+
+def test_a_stopped_command_lets_git_remove_its_lock_files(tmp_path, monkeypatch):
+    git = tmp_path / "git"
+    git.write_text(
+        f"#!/bin/sh\ntrap 'echo cleaned > {tmp_path}/git-end; exit 1' TERM\n"
+        "kill -TERM $PPID\nsleep 5 &\nwait\n"
+    )
+    git.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path), prepend=":")
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    command = ["fand", "run", "https://github.com/owner/example", "newcomer"]
+    monkeypatch.setattr(sys, "argv", command)
+
+    with pytest.raises(SystemExit, match="Stopped by SIGTERM"):
+        main.main()
+
+    assert (tmp_path / "git-end").read_text() == "cleaned\n"
 
 
 def test_a_focus_is_given_by_its_name_in_the_project_or_by_a_path(project, tmp_path):

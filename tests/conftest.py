@@ -1,4 +1,5 @@
 import os
+import signal
 from pathlib import Path
 
 import pytest
@@ -46,6 +47,15 @@ personas = ["newcomer"]
 
 ## FOCUS: search
 """
+
+
+@pytest.fixture(autouse=True)
+def signal_handlers():
+    """Puts back the handlers main() replaces, so that pytest can still be stopped."""
+    handlers = {signum: signal.getsignal(signum) for signum in (signal.SIGTERM, signal.SIGHUP)}
+    yield
+    for signum, handler in handlers.items():
+        signal.signal(signum, handler)
 
 
 @pytest.fixture

@@ -68,6 +68,14 @@ def test_the_last_result_event_is_kept_whole_and_shown_as_a_line(entrypoint, tmp
     assert "--- success: 9 turns in 1 min" in done.stdout
 
 
+def test_a_late_turn_without_findings_does_not_replace_them(entrypoint, tmp_path):
+    late = {key: value for key, value in LAST.items() if key != "structured_output"}
+
+    assert entrypoint(saying(LAST, late), **LOCAL).returncode == 0
+
+    assert json.loads((tmp_path / "run-x" / "result.json").read_text()) == LAST
+
+
 def test_a_failing_session_is_not_hidden_and_keeps_its_result(entrypoint, tmp_path):
     failed = LAST | {"is_error": True}
 

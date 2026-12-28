@@ -217,6 +217,15 @@ def load_focus(target: Target, given: str, persona: str) -> Focus:
 
 
 def _git(*args: str) -> None:
-    result = subprocess.run(["git", *args], capture_output=True, text=True)
-    if result.returncode != 0:
-        raise TargetError(f"git {' '.join(args)} failed: {result.stderr.strip()}")
+    argv = ["git", *args]
+    with subprocess.Popen(
+        argv, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True
+    ) as process:
+        try:
+            _, errors = process.communicate()
+        except BaseException:
+            # subprocess.run would kill it, and the lock files left behind fail every later run.
+            process.terminate()
+            raise
+    if process.returncode != 0:
+        raise TargetError(f"git {' '.join(args)} failed: {errors.strip()}")

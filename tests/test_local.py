@@ -2,9 +2,7 @@
 Docker and the network: a shell script stands in for the tester's container."""
 
 import json
-import os
 import shlex
-import signal
 import sys
 from contextlib import contextmanager
 
@@ -66,10 +64,7 @@ def host(project, tmp_path, monkeypatch, env_file, capfd):
     monkeypatch.setattr(claude, "model_choice", dict)
     monkeypatch.setattr(claude, "check_plan", lambda _token: None)
     monkeypatch.setattr(github, "call", no_github)
-    handlers = {signum: signal.getsignal(signum) for signum in (signal.SIGTERM, signal.SIGHUP)}
-    yield host
-    for signum, handler in handlers.items():
-        signal.signal(signum, handler)
+    return host
 
 
 def no_github(*_args, **_kwargs):
@@ -126,9 +121,9 @@ def test_no_github_setting_reaches_the_container(host, monkeypatch):
         (leaving(result_event()) + "\nexit 1", "container exited with 1"),
         ("true", "no readable result"),
         (leaving(result_event(structured_output={})), "result is not valid"),
-        (f"kill -TERM {os.getpid()}; sleep 5", "Stopped by SIGTERM"),
-        (f"kill -HUP {os.getpid()}; sleep 5", "Stopped by SIGHUP"),
-        (f"kill -INT {os.getpid()}; sleep 5", "Stopped."),
+        ("kill -TERM $PPID; sleep 5", "Stopped by SIGTERM"),
+        ("kill -HUP $PPID; sleep 5", "Stopped by SIGHUP"),
+        ("kill -INT $PPID; sleep 5", "Stopped."),
     ],
 )
 def test_a_failed_run_exits_1_with_only_its_directory_to_go_by(host, tmp_path, tester, reason):

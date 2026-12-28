@@ -84,7 +84,8 @@ fi
 # transcript. stdin is closed so -p never waits on it.
 #
 # The final `result` event holds a local run's findings, so it is kept in the run directory. A turn
-# started by a background command that ends late has a `result` of its own, and the last one counts.
+# started by a background command that ends late has a `result` of its own. The last one with
+# findings counts, or the last one when none has any.
 color=false
 if [ "${FANDIAN_COLOR:-}" = "1" ]; then
   color=true
@@ -95,5 +96,9 @@ claude -p "${claude_flags[@]}" --output-format stream-json --verbose "$prompt" <
   | tee "$events" \
   | jq -R --unbuffered -r --argjson color "$color" --argjson start "$(date +%s)" -f /opt/progress.jq \
   || code=$?
-jq -R 'fromjson? | select(.type == "result")' "$events" | jq -s 'last // empty' > "$RUN_DIR/result.json"
+# Read whole: `jq -R` breaks non-ASCII characters of a long line.
+jq -n --rawfile events "$events" '
+  [$events | split("\n")[] | fromjson? | select(.type == "result")]
+  | (map(select(.structured_output)) | last) // last // empty
+' > "$RUN_DIR/result.json"
 exit "$code"
