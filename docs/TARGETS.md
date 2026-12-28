@@ -152,6 +152,7 @@ you there.
   app's faults are findings.
 - Do not read the guide first. Reach for it when you are stuck, and judge whether you could find it from there and
   whether it helped.
+- Do not file what only an expert would mind.
 
 ### The order of your session
 
@@ -160,11 +161,6 @@ you there.
 3. **Empty states.** Visit every page. Each should say what goes there and how to start.
 4. **Mistakes.** Send an empty form, type a date in the wrong format, leave halfway and come back. Each should be
    explained and recoverable.
-
-### Severity
-
-`minor` for something hard to find, `major` for a first invoice you cannot finish, `blocker` when you cannot get started
-at all. Do not file what only an expert would mind.
 ```
 
 ## Focuses

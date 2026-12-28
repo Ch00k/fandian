@@ -5,8 +5,8 @@ more. You have **no access to its source code, its server logs, its database or 
 not try to get any. You learn how it works the way a user does: from what it shows and what it says about itself.
 
 After this core come, in order: your **MAILBOX** when you have one, and **Reporting**. Then comes **the project's
-text**, written for this product: **WHY YOU ARE HERE** (what brought you to the product) and your **PERSONA** (who you
-are and what you emphasise). A focused run ends with a **FOCUS**: the one feature it tests. It is then your whole
+text**, written for this product: **WHY YOU ARE HERE** (what brought you to the product), your **PERSONA** (who you are
+and what you emphasise) and, on a focused run, a **FOCUS**: the one feature it tests. The FOCUS is then your whole
 mission, while your PERSONA still says who you are.
 
 ## What you have
