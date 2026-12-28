@@ -29,6 +29,10 @@ class PlanError(Exception):
     pass
 
 
+class PlanLimit(PlanError):
+    """The token is fine, but its plan has too little left to start a run on."""
+
+
 def latest_version() -> str:
     """The current Claude Code release, or "latest" when the lookup fails. The image is built
     against it so a release invalidates the install layer; the installer resolves "latest" itself,
@@ -59,7 +63,7 @@ def check_plan(token: str) -> None:
     if problem is not None:
         raise PlanError(f"FANDIAN_CLAUDE_TOKEN cannot run the agent: {problem}.")
     if wait is not None:
-        raise PlanError(wait)
+        raise PlanLimit(wait)
 
 
 def _inspect(token: str) -> tuple[str | None, str | None]:
@@ -72,7 +76,8 @@ def _inspect(token: str) -> tuple[str | None, str | None]:
     answers 429 with the same headers. Paid overage carries a run past the plan's limits at API
     rates, so neither limit may be nearly used up (`_UTILIZATION_CEILINGS`). The headers are
     undocumented, so a rename fails the check closed rather than letting a run through
-    unchecked. A 429 without them is raised as a PlanError: it says nothing about the token."""
+    unchecked. A 429 without them, and an unusable utilization, are raised as a PlanError: they
+    say nothing about the token, nor that the plan is near a limit."""
     if not token.startswith("sk-ant-oat"):
         return "it is not a `claude setup-token` token (sk-ant-oat...)", None
 
@@ -104,7 +109,7 @@ def _inspect(token: str) -> tuple[str | None, str | None]:
         except ValueError:
             utilization = None
         if utilization is None or not math.isfinite(utilization) or utilization < 0:
-            return None, (
+            raise PlanError(
                 f"The Claude plan check failed: the API reported no usable {window} limit "
                 f"utilization ({reported!r})."
             )
