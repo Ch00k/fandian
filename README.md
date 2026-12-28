@@ -44,7 +44,8 @@ A run checks the GitHub token and the Claude plan, builds the tester's image (`f
 for this run alone, starts the instance on a Docker network of its own (with Mailpit, and the tester's mailbox in front
 of it, when the project sends mail), waits for its health path and starts the tester. The terminal shows a short live
 log. When the tester ends, or the run is interrupted, the instance, its mail, its network and its image are removed with
-their data. Several runs may go on at once, also on different checkouts of one project.
+their data. Several runs of local checkouts may go on at once. A repository given by URL has a single clone, so start
+its runs one after another.
 
 Each run leaves `findings/run-<stamp>-<name>-<persona>[-<focus>]/`: `charter.md` (the instructions the tester was
 given), its `JOURNAL.md`, `SUMMARY.md`, `evidence/` and `issues/`, the browser's snapshots, Claude Code's `transcript/`,

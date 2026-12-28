@@ -56,7 +56,7 @@ def test_the_mailbox_serves_one_address_unprivileged_from_the_testers_image():
     assert argv[-3:] == [instance.AGENT_IMAGE, "python3", "/opt/mailbox.py"]
 
 
-def test_a_run_whose_image_does_not_build_still_removes_what_it_made(example, monkeypatch):
+def test_a_run_whose_image_does_not_build_only_removes_what_it_made(example, monkeypatch, tmp_path):
     calls = []
 
     def docker(argv, **_):
@@ -66,7 +66,7 @@ def test_a_run_whose_image_does_not_build_still_removes_what_it_made(example, mo
     monkeypatch.setattr(instance.subprocess, "run", docker)
     with (
         pytest.raises(instance.InstanceError, match="did not build"),
-        instance.started(example, "fandian-x", None, None),
+        instance.started(example, "fandian-x", None, tmp_path / "instance.log"),
     ):
         pass
 
@@ -74,3 +74,4 @@ def test_a_run_whose_image_does_not_build_still_removes_what_it_made(example, mo
         ["network", "rm", "fandian-x"],
         ["image", "rm", "fandian-x-target:latest"],
     ]
+    assert not (tmp_path / "instance.log").exists()

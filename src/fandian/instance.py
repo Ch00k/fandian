@@ -1,7 +1,6 @@
 """The target's instance: its image, built for the run alone, and a Docker network of the run's own
 holding the instance and, for a target with [mail], its Mailpit and the tester's mailbox in front
-of it. All of it is destroyed with its data when the run ends, so runs share nothing of a target
-and any number may go on at once.
+of it. All of it is destroyed with its data when the run ends, and runs share none of it.
 
 Nothing is published to the host. The agent joins the instance's network namespace, and the
 host's own checks (Mailpit's SMTP greeting, the health path) run in short-lived containers of the
@@ -118,14 +117,16 @@ def started(target: Target, run: str, mailbox: str | None, log: Path | None) -> 
                         run, f"curl -fsS -o /dev/null --max-time 5 {MAILBOX_URL}/", "The mailbox"
                     )
 
-        with working(f"Starting {target.name} and waiting for {target.instance.health}"):
+        with working(f"Starting {target.name}"):
             _docker(*instance_argv(target, run)[1:])
-            _wait_for_health(target, instance)
-
-        yield instance
+        try:
+            with working(f"Waiting for {target.instance.health}"):
+                _wait_for_health(target, instance)
+            yield instance
+        finally:
+            if log is not None:
+                _save_log(instance, log)
     finally:
-        if log is not None:
-            _save_log(instance, log)
         _remove(run)
 
 
