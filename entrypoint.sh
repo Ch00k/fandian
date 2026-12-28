@@ -84,8 +84,8 @@ fi
 # transcript. stdin is closed so -p never waits on it.
 #
 # The final `result` event holds a local run's findings, so it is kept in the run directory. A turn
-# started by a background command that ends late has a `result` of its own. The last one with
-# findings counts, or the last one when none has any.
+# started by a background command that ends late has a `result` of its own. The last one with a
+# structured output counts, as the charter tells the tester, or the last one when none has any.
 color=false
 if [ "${FANDIAN_COLOR:-}" = "1" ]; then
   color=true
