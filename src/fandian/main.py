@@ -29,7 +29,7 @@ examples:
 exit codes of a --json run:
   0  the findings are on stdout
   1  the run failed: nothing on stdout, the reason and any run directory on stderr
-  2  the command line is wrong
+  2  an option is missing, unknown or wrongly combined
   3  the Claude plan is too close to its limit to start a run
 """
 
