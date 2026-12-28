@@ -49,6 +49,12 @@ def test_a_focused_run_passes_its_focus_and_is_named_by_it(example):
     assert run.run_name(example, NEWCOMER, None) == "example-app-newcomer"
 
 
+def test_runs_started_in_the_same_second_have_names_of_their_own():
+    stamps = {run.run_stamp() for _ in range(20)}
+
+    assert len(stamps) == 20
+
+
 def test_a_switched_off_persona_is_refused(example):
     with pytest.raises(SystemExit, match="switched off"):
         run.container_settings(example, replace(NEWCOMER, enabled=False), None)

@@ -1,6 +1,7 @@
-"""The target's instance: a Docker network of the run's own holding the instance and, for a
-target with [mail], its Mailpit and the tester's mailbox in front of it, all destroyed with their
-data when the run ends.
+"""The target's instance: its image, built for the run alone, and a Docker network of the run's own
+holding the instance and, for a target with [mail], its Mailpit and the tester's mailbox in front
+of it. All of it is destroyed with its data when the run ends, so runs share nothing of a target
+and any number may go on at once.
 
 Nothing is published to the host. The agent joins the instance's network namespace, and the
 host's own checks (Mailpit's SMTP greeting, the health path) run in short-lived containers of the
@@ -38,8 +39,9 @@ class InstanceError(Exception):
     pass
 
 
-def target_image(target: Target) -> str:
-    return f"fandian-target-{target.name}:latest"
+def target_image(run: str) -> str:
+    """The run's own image of the target: another run may be testing another checkout of it."""
+    return f"{run}-target:latest"
 
 
 def build(tag: str, context: Path, build_args: dict[str, str] | None = None) -> None:
@@ -63,7 +65,7 @@ def instance_argv(target: Target, run: str) -> list[str]:
     argv += ["--label", f"{LABEL}={run}"]
     for name, value in target.instance.env.items():
         argv += ["-e", f"{name}={value}"]
-    argv.append(target_image(target))
+    argv.append(target_image(run))
     return argv + list(target.instance.command)
 
 
@@ -96,13 +98,15 @@ def probe_argv(network: str, script: str) -> list[str]:
 
 @contextmanager
 def started(target: Target, run: str, mailbox: str | None, log: Path | None) -> Generator[str]:
-    """Start the run's network, Mailpit with the mailbox of the address `mailbox`, and the
-    instance, and yield the instance's container name once its health path answers. Afterwards
-    the instance's log goes to `log`, when given, and everything the run started is removed,
-    whatever happened."""
+    """Build the target's image, start the run's network, Mailpit with the mailbox of the address
+    `mailbox`, and the instance, and yield the instance's container name once its health path
+    answers. Afterwards the instance's log goes to `log`, when given, and everything the run
+    built and started is removed, whatever happened."""
     instance = f"{run}-instance"
     _docker("network", "create", "--label", f"{LABEL}={run}", run)
     try:
+        build(target_image(run), target.checkout)
+
         if target.mail is not None:
             with working("Starting Mailpit"):
                 _docker(*mailpit_argv(target, run)[1:])
@@ -190,6 +194,7 @@ def _remove(run: str) -> None:
     if found:
         subprocess.run(["docker", "rm", "-f", *found], capture_output=True)
     subprocess.run(["docker", "network", "rm", run], capture_output=True)
+    subprocess.run(["docker", "image", "rm", target_image(run)], capture_output=True)
 
 
 def _docker(*args: str) -> None:

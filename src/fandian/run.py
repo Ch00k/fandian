@@ -1,4 +1,4 @@
-"""`fand run`: check what can be checked on the host, build both images, start the target's
+"""`fand run`: check what can be checked on the host, build the agent's image, start the target's
 instance and run one persona's session against it in the agent's container.
 
 The container gets what a user would have, by the names the charter uses: the product's address,
@@ -9,6 +9,7 @@ client's environment and are named with `-e NAME`, so none appears in a process 
 
 import datetime as dt
 import os
+import secrets
 import signal
 import subprocess
 import sys
@@ -20,6 +21,12 @@ from .console import working
 from .env import REPO, setting
 from .persona import Persona
 from .target import Target
+
+
+def run_stamp() -> str:
+    """What tells a run from every other: when it started, and a random part for the runs started
+    in the same second."""
+    return f"{dt.datetime.now(dt.UTC):%Y-%m-%d-%H%M%S}-{secrets.token_hex(3)}"
 
 
 def run_name(target: Target, persona: Persona, focus: str | None) -> str:
@@ -115,9 +122,8 @@ def run(target: Target, persona: Persona, *, focus: str | None, check: bool) -> 
 
     version = claude.latest_version()
     instance.build(instance.AGENT_IMAGE, REPO, {"CLAUDE_VERSION": version})
-    instance.build(instance.target_image(target), target.checkout)
 
-    stamp = dt.datetime.now(dt.UTC).strftime("%Y-%m-%d-%H%M%S")
+    stamp = run_stamp()
     run = f"fandian-{stamp}-{target.name}".lower()
     run_dir = REPO / "findings" / f"run-{stamp}-{run_name(target, persona, focus)}"
     passed["RUN_DIR"] = f"/work/findings/{run_dir.name}"
