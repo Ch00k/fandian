@@ -1,3 +1,4 @@
+import subprocess
 from dataclasses import replace
 
 import pytest
@@ -18,7 +19,7 @@ def test_the_instance_runs_on_the_runs_network_with_its_profiles_environment(exa
     assert argv[argv.index("--label") + 1] == "fandian.run=fandian-x"
     assert "SMTP_HOST=mailpit" in argv
     assert "-p" not in argv
-    image = argv.index("fandian-target-example-app:latest")
+    image = argv.index("fandian-x-target:latest")
     assert tuple(argv[image + 1 :]) == example.instance.command
 
 
@@ -53,3 +54,24 @@ def test_the_mailbox_serves_one_address_unprivileged_from_the_testers_image():
     assert "ADDRESS=new@example.com" in argv
     assert "MAILPIT_URL=http://mailpit:8025" in argv
     assert argv[-3:] == [instance.AGENT_IMAGE, "python3", "/opt/mailbox.py"]
+
+
+def test_a_run_whose_image_does_not_build_only_removes_what_it_made(example, monkeypatch, tmp_path):
+    calls = []
+
+    def docker(argv, **_):
+        calls.append(argv[1:])
+        return subprocess.CompletedProcess(argv, int(argv[1] == "build"), stdout="", stderr="")
+
+    monkeypatch.setattr(instance.subprocess, "run", docker)
+    with (
+        pytest.raises(instance.InstanceError, match="did not build"),
+        instance.started(example, "fandian-x", None, tmp_path / "instance.log"),
+    ):
+        pass
+
+    assert calls[-2:] == [
+        ["network", "rm", "fandian-x"],
+        ["image", "rm", "fandian-x-target:latest"],
+    ]
+    assert not (tmp_path / "instance.log").exists()
