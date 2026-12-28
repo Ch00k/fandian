@@ -20,7 +20,6 @@ def test_the_container_gets_the_address_login_and_mailbox(example):
         "TARGET": "example-app",
         "PERSONA": "newcomer",
         "BASE_URL": "http://localhost:8000",
-        "GH_REPO": "owner/Example.app",
         "ACCOUNT_EMAIL": "dev@example.com",
         "ACCOUNT_PASSWORD": "devpassword",
         "MAILBOX_URL": "http://mailbox:8000",

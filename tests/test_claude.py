@@ -50,7 +50,7 @@ def test_a_plan_near_a_limit_cannot_start_a_run(monkeypatch, five_hour, week, me
     """A run that starts at or past a limit's ceiling would likely finish on paid overage."""
     monkeypatch.setattr(claude, "_probe", plan(five_hour=five_hour, week=week))
 
-    with pytest.raises(claude.PlanError, match=message):
+    with pytest.raises(claude.PlanLimit, match=message):
         claude.check_plan(TOKEN)
 
 
@@ -71,22 +71,24 @@ def test_a_plan_without_a_usable_utilization_fails_closed(monkeypatch, five_hour
     unchecked."""
     monkeypatch.setattr(claude, "_probe", plan(five_hour=five_hour, week=week))
 
-    with pytest.raises(claude.PlanError, match="no usable"):
+    with pytest.raises(claude.PlanError, match="no usable") as raised:
         claude.check_plan(TOKEN)
+    assert not isinstance(raised.value, claude.PlanLimit)
 
 
 def test_a_plan_at_its_limit_cannot_start_a_run(monkeypatch):
     monkeypatch.setattr(claude, "_probe", plan(status=429))
 
-    with pytest.raises(claude.PlanError, match="usage limit"):
+    with pytest.raises(claude.PlanLimit, match="usage limit"):
         claude.check_plan(TOKEN)
 
 
 def test_a_rate_limit_without_plan_headers_is_no_verdict_on_the_token(monkeypatch):
     monkeypatch.setattr(claude, "_probe", lambda _headers: (429, {}))
 
-    with pytest.raises(claude.PlanError, match="try again shortly"):
+    with pytest.raises(claude.PlanError, match="try again shortly") as raised:
         claude.check_plan(TOKEN)
+    assert not isinstance(raised.value, claude.PlanLimit)
 
 
 @pytest.mark.parametrize(
@@ -98,8 +100,9 @@ def test_a_failed_probe_fails_closed(monkeypatch, error):
 
     monkeypatch.setattr(claude, "_probe", failing)
 
-    with pytest.raises(claude.PlanError, match="the plan check failed"):
+    with pytest.raises(claude.PlanError, match="the plan check failed") as raised:
         claude.check_plan(TOKEN)
+    assert not isinstance(raised.value, claude.PlanLimit)
 
 
 def test_model_choice_follows_the_operators_claude_settings(tmp_path, monkeypatch, env_file):

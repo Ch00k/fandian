@@ -8,35 +8,31 @@ from .api import ApiError, call
 
 API = "https://api.github.com"
 
+# The severities and oracle layers charter/core.md defines, with their labels' descriptions.
+SEVERITIES = {
+    "blocker": "Stops a core task, loses data or opens a security hole",
+    "major": "Breaks a feature, or gives a wrong answer a user would act on",
+    "minor": "Works around a defect, or confuses without misleading",
+    "cosmetic": "Looks wrong, works right",
+}
+ORACLES = {
+    "guide": "Diverges from the user guide",
+    "mechanical": "A crash, an error response, a broken link or overflowing layout",
+    "claims": "Contradicts what the product says about itself",
+    "invariants": "Breaks a property any app should hold",
+    "consistency": "The product contradicts itself",
+    "purpose": "Defeats what the product is for",
+    "conventions": "Surprises a user of an ordinary control",
+}
+
 # Every label the agent uses, with its colour and description. The persona's and the focus's
 # labels are added per run (labels()).
-_SEVERITY = "b60205"
-_ORACLE = "5319e7"
 LABELS = {
     "fandian": ("d93f0b", "A finding of the exploratory tester"),
     "fandian-run": ("c5def5", "The exploratory tester's record of one run"),
     "fandian:appears-fixed": ("0e8a16", "The exploratory tester no longer reproduces it"),
-    **{
-        f"severity:{severity}": (_SEVERITY, description)
-        for severity, description in (
-            ("blocker", "Stops a core task, loses data or opens a security hole"),
-            ("major", "Breaks a feature, or gives a wrong answer a user would act on"),
-            ("minor", "Works around a defect, or confuses without misleading"),
-            ("cosmetic", "Looks wrong, works right"),
-        )
-    },
-    **{
-        f"oracle:{layer}": (_ORACLE, description)
-        for layer, description in (
-            ("guide", "Diverges from the user guide"),
-            ("mechanical", "A crash, an error response, a broken link or overflowing layout"),
-            ("claims", "Contradicts what the product says about itself"),
-            ("invariants", "Breaks a property any app should hold"),
-            ("consistency", "The product contradicts itself"),
-            ("purpose", "Defeats what the product is for"),
-            ("conventions", "Surprises a user of an ordinary control"),
-        )
-    },
+    **{f"severity:{name}": ("b60205", description) for name, description in SEVERITIES.items()},
+    **{f"oracle:{name}": ("5319e7", description) for name, description in ORACLES.items()},
 }
 
 

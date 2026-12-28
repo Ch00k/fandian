@@ -1,7 +1,8 @@
 """The tester's charter, composed on the host from fandian's sections and the project's text, in
 this order: core, mailbox (when the persona has one), reporting; then why the user is there (the
-profile's body), the persona and the focus. Each file's header is left out. It reaches the
-container as one read-only file, so the target's checkout never does."""
+profile's body), the persona and the focus. Reporting is what every run shares, then where this
+one's findings go: GitHub issues, or the structured output of a local run. Each file's header is
+left out. It reaches the container as one read-only file, so the target's checkout never does."""
 
 from .env import REPO
 from .persona import Persona
@@ -10,12 +11,13 @@ from .target import Focus, Mail, Target
 SECTIONS = REPO / "charter"
 
 
-def compose(target: Target, persona: Persona, focus: Focus | None) -> str:
+def compose(target: Target, persona: Persona, focus: Focus | None, *, local: bool) -> str:
     parts = [(SECTIONS / "core.md").read_text()]
     if target.mail is not None and persona.account is not None:
         parts.append(_mailbox(target.mail))
     parts += [
         (SECTIONS / "reporting.md").read_text(),
+        (SECTIONS / ("reporting-local.md" if local else "reporting-github.md")).read_text(),
         f"## WHY YOU ARE HERE\n\n{target.motive}",
         persona.body,
     ]

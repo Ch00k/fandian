@@ -2,21 +2,21 @@
 instance and run one persona's session against it in the agent's container.
 
 The container gets what a user would have, by the names the charter uses: the product's address,
-the persona's own login and mailbox; and what reporting needs: the repository and its token, and
-the run directory. Secrets travel in the docker client's environment and are named with
-`-e NAME`, so none appears in a process listing.
+the persona's own login and mailbox; and what reporting needs: the run directory, and either the
+repository and its token or, in a local run, the schema of the result. Secrets travel in the
+docker client's environment and are named with `-e NAME`, so none appears in a process listing.
 """
 
 import datetime as dt
+import json
 import os
 import secrets
-import signal
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-from . import charter, claude, github, instance
+from . import charter, claude, github, instance, result
 from .console import working
 from .env import REPO, setting
 from .persona import Persona
@@ -37,8 +37,7 @@ def run_name(target: Target, persona: Persona, focus: Focus | None) -> str:
 
 def container_settings(target: Target, persona: Persona, focus: Focus | None) -> dict[str, str]:
     """What the agent's container receives from the target and the persona, by the names the
-    entrypoint and the charter use. The repository's visibility and the secrets come from the
-    checks."""
+    entrypoint and the charter use."""
     if not persona.enabled:
         raise SystemExit(f"The {persona.name} persona is switched off (enabled = false).")
 
@@ -46,7 +45,6 @@ def container_settings(target: Target, persona: Persona, focus: Focus | None) ->
         "TARGET": target.name,
         "PERSONA": persona.name,
         "BASE_URL": target.base_url,
-        "GH_REPO": target.repo,
     }
     if focus is not None:
         passed["FOCUS"] = focus.name
@@ -63,6 +61,19 @@ def container_settings(target: Target, persona: Persona, focus: Focus | None) ->
             passed["MAILBOX_URL"] = instance.MAILBOX_URL
 
     return passed
+
+
+def repository_settings(target: Target, persona: Persona, focus: Focus | None) -> dict[str, str]:
+    """What the agent's container receives to file findings with, once the token is checked and
+    the labels exist."""
+    token = setting(target.token_setting)
+    labels = github.labels(persona.name, None if focus is None else focus.name)
+    with working(f"Checking the GitHub token for {target.repo}"):
+        try:
+            visibility = github.check(token, target.repo, labels)
+        except github.TokenError as e:
+            raise SystemExit(f"FANDIAN_{target.token_setting} cannot file findings: {e}.") from None
+    return {"GH_REPO": target.repo, "REPO_VISIBILITY": visibility, "GH_TOKEN": token}
 
 
 def agent_argv(
@@ -89,23 +100,16 @@ def agent_argv(
     return argv
 
 
-def _stop(signum: int, _frame) -> None:
-    """A SIGTERM or SIGHUP ends the run as Ctrl-C does, so the instance is still removed."""
-    raise SystemExit(f"\nStopped by {signal.Signals(signum).name}.")
-
-
-def run(target: Target, persona: Persona, *, focus: Focus | None, check: bool) -> None:
+def run(
+    target: Target, persona: Persona, *, focus: Focus | None, check: bool, local: bool
+) -> dict | None:
+    """One session, or with `check` only its wiring. A local session uses no GitHub, and its
+    findings are returned (result.read)."""
     passed = container_settings(target, persona, focus)
-
-    token = setting(target.token_setting)
-    labels = github.labels(persona.name, None if focus is None else focus.name)
-    with working(f"Checking the GitHub token for {target.repo}"):
-        try:
-            visibility = github.check(token, target.repo, labels)
-        except github.TokenError as e:
-            raise SystemExit(f"FANDIAN_{target.token_setting} cannot file findings: {e}.") from None
-    passed["REPO_VISIBILITY"] = visibility
-    passed["GH_TOKEN"] = token
+    if local:
+        passed["RESULT_SCHEMA"] = json.dumps(result.SCHEMA)
+    else:
+        passed |= repository_settings(target, persona, focus)
 
     # A wiring check never starts Claude, so it needs no Claude token.
     if check:
@@ -132,21 +136,24 @@ def run(target: Target, persona: Persona, *, focus: Focus | None, check: bool) -
     if not check:
         (run_dir / "transcript").mkdir(parents=True)
 
-    # The charter the agent was given stays with the run; a wiring check's is thrown away.
-    with tempfile.TemporaryDirectory() as scratch:
-        charter_file = (Path(scratch) if check else run_dir) / "charter.md"
-        charter_file.write_text(charter.compose(target, persona, focus))
+    try:
+        # The charter the agent was given stays with the run; a wiring check's is thrown away.
+        with tempfile.TemporaryDirectory() as scratch:
+            charter_file = (Path(scratch) if check else run_dir) / "charter.md"
+            charter_file.write_text(charter.compose(target, persona, focus, local=local))
 
-        signal.signal(signal.SIGTERM, _stop)
-        signal.signal(signal.SIGHUP, _stop)
-        mailbox = passed.get("ACCOUNT_EMAIL") if "MAILBOX_URL" in passed else None
-        log = None if check else run_dir / "instance.log"
-        with instance.started(target, run, mailbox, log):
-            mounted = None if check else run_dir
-            argv = agent_argv(list(passed), run, charter_file, mounted, tty=sys.stdin.isatty())
-            code = subprocess.run(argv, env=os.environ | passed).returncode
+            mailbox = passed.get("ACCOUNT_EMAIL") if "MAILBOX_URL" in passed else None
+            log = None if check else run_dir / "instance.log"
+            with instance.started(target, run, mailbox, log):
+                mounted = None if check else run_dir
+                argv = agent_argv(list(passed), run, charter_file, mounted, tty=sys.stdin.isatty())
+                # sys.stdout is stderr during a --json run, which a child does not know by itself.
+                code = subprocess.run(argv, env=os.environ | passed, stdout=sys.stdout).returncode
+    finally:
+        if not check:
+            print(f"Run directory: {run_dir}")
 
-    if not check:
-        print(f"Run directory: {run_dir}")
     if code != 0:
-        raise SystemExit(code)
+        # The exit codes of a local run have meanings of their own.
+        raise SystemExit(f"The tester's container exited with {code}." if local else code)
+    return result.read(run_dir) if local and not check else None

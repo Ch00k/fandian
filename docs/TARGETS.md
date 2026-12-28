@@ -194,7 +194,9 @@ to 44 lowercase letters, digits and hyphens.
 fand run ~/projects/example newcomer --check
 fand run ~/projects/example newcomer --focus search --charter
 fand run https://github.com/owner/example newcomer
+fand run ~/projects/example newcomer --local --json
 ```
 
-The repository named by `repo` needs a GitHub token in fandian's `.env`, under `FANDIAN_GITHUB_TOKEN_<OWNER>_<REPO>`:
-the repository in upper case with every other character `_`.
+The last is a local run: it uses no GitHub and prints the findings as JSON ([README.md](../README.md#local-runs)). Any
+other run files them, so the repository named by `repo` needs a GitHub token in fandian's `.env`, under
+`FANDIAN_GITHUB_TOKEN_<OWNER>_<REPO>`: the repository in upper case with every other character `_`.
