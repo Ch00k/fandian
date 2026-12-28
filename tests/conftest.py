@@ -23,12 +23,28 @@ allowed_recipients = '@example\\.[a-z]+$'
 [accounts]
 user = { email = "dev@example.com", password = "devpassword" }
 empty = { email = "new@example.com", password = "devpassword" }
-
-[harness]
-path = "/fake/"
 +++
 
 You keep examples, and came here to keep them in one place.
+"""
+
+NEWCOMER = """\
++++
+enabled = true
+account = "empty"
++++
+
+## PERSONA: newcomer
+
+You have just signed up.
+"""
+
+FOCUS = """\
++++
+personas = ["newcomer"]
++++
+
+## FOCUS: search
 """
 
 
@@ -46,12 +62,13 @@ def env_file(tmp_path, monkeypatch):
 
 @pytest.fixture
 def project(tmp_path) -> Path:
-    """A checkout made testable: a Dockerfile, and a .fandian/ holding a profile with mail and a
-    harness."""
+    """A checkout made testable: a Dockerfile, and a .fandian/ holding a profile with mail
+    and a persona."""
     root = tmp_path / "example"
-    (root / ".fandian").mkdir(parents=True)
+    root.mkdir()
     (root / "Dockerfile").write_text("FROM scratch\n")
-    (root / ".fandian" / "profile.md").write_text(PROFILE)
+    write(root, "profile.md", PROFILE)
+    write(root, "personas/newcomer.md", NEWCOMER)
     return root
 
 

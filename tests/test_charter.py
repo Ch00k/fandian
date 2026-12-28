@@ -1,7 +1,5 @@
 from dataclasses import replace
 
-from conftest import write
-
 from fandian import charter, persona, target
 
 
@@ -9,7 +7,6 @@ def sections(text: str) -> list[str]:
     """The charter's own top-level parts: its title and each section named in capitals."""
     named = (
         "## MAILBOX",
-        "## HARNESS",
         "## Reporting",
         "## WHY YOU ARE HERE",
         "## PERSONA",
@@ -18,16 +15,15 @@ def sections(text: str) -> list[str]:
     return [line for line in text.splitlines() if line.startswith("# ") or line.startswith(named)]
 
 
-def test_the_charter_runs_core_mailbox_harness_reporting_motive_persona_focus(project):
-    write(project, "focus/search.md", '+++\npersonas = ["newcomer"]\n+++\n\n## FOCUS: search\n')
+def test_the_charter_runs_core_mailbox_reporting_motive_persona_focus(project):
     loaded = target.load(str(project))
+    focus = target.Focus("search", "## FOCUS: search\n")
 
-    composed = charter.compose(loaded, persona.load(loaded, "newcomer"), "search")
+    composed = charter.compose(loaded, persona.load(loaded, "newcomer"), focus)
 
     assert sections(composed) == [
         "# Exploratory test charter",
         "## MAILBOX",
-        "## HARNESS",
         "## Reporting: GitHub issues and your run directory",
         "## WHY YOU ARE HERE",
         "## PERSONA: newcomer",
@@ -37,13 +33,13 @@ def test_the_charter_runs_core_mailbox_harness_reporting_motive_persona_focus(pr
     assert "+++" not in composed
 
 
-def test_without_mail_harness_or_an_account_the_charter_has_neither_section(project):
+def test_without_mail_or_an_account_the_charter_has_no_mailbox_section(project):
     loaded = target.load(str(project))
     newcomer = persona.load(loaded, "newcomer")
 
     for target_, persona_ in [
-        (replace(loaded, mail=None, harness=None), newcomer),
-        (replace(loaded, harness=None), replace(newcomer, account=None)),
+        (replace(loaded, mail=None), newcomer),
+        (loaded, replace(newcomer, account=None)),
     ]:
         assert sections(charter.compose(target_, persona_, None))[1:2] == [
             "## Reporting: GitHub issues and your run directory"

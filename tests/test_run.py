@@ -14,25 +14,23 @@ def example(project):
     return target.load(str(project))
 
 
-def test_the_container_gets_the_address_login_mailbox_and_harness(example):
+def test_the_container_gets_the_address_login_and_mailbox(example):
     """What a user would have, and nothing about how the product is set up."""
     assert run.container_settings(example, NEWCOMER, None) == {
         "TARGET": "example-app",
         "PERSONA": "newcomer",
         "BASE_URL": "http://localhost:8000",
         "GH_REPO": "owner/Example.app",
-        "HARNESS_URL": "http://localhost:8000/fake/",
         "ACCOUNT_EMAIL": "dev@example.com",
         "ACCOUNT_PASSWORD": "devpassword",
         "MAILBOX_URL": "http://mailbox:8000",
     }
 
 
-def test_a_target_without_mail_or_harness_passes_neither(example):
-    passed = run.container_settings(replace(example, mail=None, harness=None), NEWCOMER, None)
+def test_a_target_without_mail_passes_no_mailbox(example):
+    passed = run.container_settings(replace(example, mail=None), NEWCOMER, None)
 
     assert "MAILBOX_URL" not in passed
-    assert "HARNESS_URL" not in passed
     assert passed["ACCOUNT_EMAIL"] == "dev@example.com"
 
 
@@ -44,8 +42,10 @@ def test_a_persona_without_an_account_starts_signed_out(example):
 
 
 def test_a_focused_run_passes_its_focus_and_is_named_by_it(example):
-    assert run.container_settings(example, NEWCOMER, "search")["FOCUS"] == "search"
-    assert run.run_name(example, NEWCOMER, "search") == "example-app-newcomer-search"
+    search = target.Focus("search", "")
+
+    assert run.container_settings(example, NEWCOMER, search)["FOCUS"] == "search"
+    assert run.run_name(example, NEWCOMER, search) == "example-app-newcomer-search"
     assert run.run_name(example, NEWCOMER, None) == "example-app-newcomer"
 
 

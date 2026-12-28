@@ -23,5 +23,6 @@ docs/TARGETS.md.
   tester's mailbox in front of Mailpit, is copied into the tester's image and run from it in a container of its own.
 - `Dockerfile`, `entrypoint.sh`, `progress.jq` - the tester's container: the entrypoint launches Claude, whose output
   `progress.jq` cuts down to the live log.
-- `charter/`, `personas/` - the generic charter sections and personas. A file's TOML header wires it and is left out of
-  the charter.
+- `charter/` - the charter's generic sections: how to test and how to report. Text that would differ between two
+  projects belongs to the project: its profile's body, personas and focuses, whose TOML headers are left out of the
+  charter.

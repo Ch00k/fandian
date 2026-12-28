@@ -53,8 +53,8 @@ gh api --paginate "repos/$GH_REPO/issues?per_page=100&<filter>" \
 - **The body** leads with a header list: **Severity**, **Oracle** (the layer, and the claim, invariant or rule it
   breaks: for `guide`, the page's URL with its `#anchor` and the sentence quoted), **Persona**, **Account**, **Area**
   (the page's path), **Preconditions** (what you set up from your account as you found it, and anything you changed
-  first in the harness, such as the date) and **Run** (your run directory's name). Then exact steps to reproduce,
-  expected, actual, and evidence.
+  first on a page the project's text points you to, such as the date) and **Run** (your run directory's name). Then
+  exact steps to reproduce, expected, actual, and evidence.
 - **Evidence:** GitHub cannot take attachments through `gh`, so put text evidence (a response, console errors, a trimmed
   traceback) in the body, and name screenshots and documents by their file name in `evidence/`; the owner reads them
   from the run directory.

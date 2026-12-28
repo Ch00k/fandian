@@ -2,9 +2,9 @@
 instance and run one persona's session against it in the agent's container.
 
 The container gets what a user would have, by the names the charter uses: the product's address,
-the persona's own login and mailbox, and the harness, when the target has one; and what reporting
-needs: the repository and its token, and the run directory. Secrets travel in the docker
-client's environment and are named with `-e NAME`, so none appears in a process listing.
+the persona's own login and mailbox; and what reporting needs: the repository and its token, and
+the run directory. Secrets travel in the docker client's environment and are named with
+`-e NAME`, so none appears in a process listing.
 """
 
 import datetime as dt
@@ -19,16 +19,16 @@ from . import charter, claude, github, instance
 from .console import working
 from .env import REPO, setting
 from .persona import Persona
-from .target import Target
+from .target import Focus, Target
 
 
-def run_name(target: Target, persona: Persona, focus: str | None) -> str:
+def run_name(target: Target, persona: Persona, focus: Focus | None) -> str:
     """What names the run's directory after its stamp."""
     name = f"{target.name}-{persona.name}"
-    return name if focus is None else f"{name}-{focus}"
+    return name if focus is None else f"{name}-{focus.name}"
 
 
-def container_settings(target: Target, persona: Persona, focus: str | None) -> dict[str, str]:
+def container_settings(target: Target, persona: Persona, focus: Focus | None) -> dict[str, str]:
     """What the agent's container receives from the target and the persona, by the names the
     entrypoint and the charter use. The repository's visibility and the secrets come from the
     checks."""
@@ -42,9 +42,7 @@ def container_settings(target: Target, persona: Persona, focus: str | None) -> d
         "GH_REPO": target.repo,
     }
     if focus is not None:
-        passed["FOCUS"] = focus
-    if target.harness is not None:
-        passed["HARNESS_URL"] = f"{target.base_url}{target.harness}"
+        passed["FOCUS"] = focus.name
 
     if persona.account is not None:
         account = target.accounts.get(persona.account)
@@ -89,13 +87,14 @@ def _stop(signum: int, _frame) -> None:
     raise SystemExit(f"\nStopped by {signal.Signals(signum).name}.")
 
 
-def run(target: Target, persona: Persona, *, focus: str | None, check: bool) -> None:
+def run(target: Target, persona: Persona, *, focus: Focus | None, check: bool) -> None:
     passed = container_settings(target, persona, focus)
 
     token = setting(target.token_setting)
+    labels = github.labels(persona.name, None if focus is None else focus.name)
     with working(f"Checking the GitHub token for {target.repo}"):
         try:
-            visibility = github.check(token, target.repo, github.labels(persona.name, focus))
+            visibility = github.check(token, target.repo, labels)
         except github.TokenError as e:
             raise SystemExit(f"FANDIAN_{target.token_setting} cannot file findings: {e}.") from None
     passed["REPO_VISIBILITY"] = visibility
