@@ -176,8 +176,8 @@ personas = ["newcomer"]
 
 ## FOCUS: invoice search
 
-You remember a client's name and roughly what you billed them, and want to find that invoice again. Start from the list
-of invoices.
+You have sent your first invoices and want to find one of them again: you remember the client's name and roughly what you
+billed them. Send a few to two or three clients first, then start from the list of invoices.
 ```
 
 `--focus` takes one of two things:

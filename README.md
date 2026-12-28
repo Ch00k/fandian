@@ -104,7 +104,7 @@ The exit code says what happened:
 | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0    | The findings are on stdout.                                                                                                                        |
 | 1    | The run failed or was stopped. Stdout is empty. Stderr has the reason and, once there is one, the run directory, where `issues/` holds the drafts. |
-| 2    | The command line is wrong.                                                                                                                         |
+| 2    | An option is missing, unknown or wrongly combined. A target, persona or focus that cannot be used is 1.                                            |
 | 3    | The Claude plan is too close to its limit to start a run. Nothing was started.                                                                     |
 
 ## What is here
