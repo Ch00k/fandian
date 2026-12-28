@@ -3,12 +3,11 @@ set -euo pipefail
 
 # `fand run` composes the charter on the host and mounts it, read-only, as /work/CLAUDE.md. It
 # passes in: the target and the persona (TARGET, PERSONA) and the focus that narrows it, if any
-# (FOCUS); what a user would have: the product's address (BASE_URL), the persona's login
-# (ACCOUNT_EMAIL, ACCOUNT_PASSWORD) and mailbox (MAILBOX_URL), and the harness (HARNESS_URL), when
-# there are; the repository and its token (GH_REPO, GH_TOKEN, REPO_VISIBILITY); this run's
-# directory (RUN_DIR, the only part of findings/ mounted); the model (FANDIAN_MODEL,
-# FANDIAN_EFFORT, when set), the Claude token (CLAUDE_CODE_OAUTH_TOKEN) and whether its output goes
-# to a terminal (FANDIAN_COLOR).
+# (FOCUS); what a user would have: the product's address (BASE_URL), and the persona's login
+# (ACCOUNT_EMAIL, ACCOUNT_PASSWORD) and mailbox (MAILBOX_URL), when it has them; the repository and
+# its token (GH_REPO, GH_TOKEN, REPO_VISIBILITY); this run's directory (RUN_DIR, the only part of
+# findings/ mounted); the model (FANDIAN_MODEL, FANDIAN_EFFORT, when set), the Claude token
+# (CLAUDE_CODE_OAUTH_TOKEN) and whether its output goes to a terminal (FANDIAN_COLOR).
 
 # The browser keeps its page snapshots and unnamed screenshots in the run directory. It may write
 # only there and under /work, which holds the run directory, so a named screenshot goes straight
@@ -34,7 +33,6 @@ if [ "${FANDIAN_CHECK:-}" = "1" ]; then
   echo "focus         : ${FOCUS:-none}"
   echo "account       : ${ACCOUNT_EMAIL:-none}"
   echo "mailbox       : ${MAILBOX_URL:-none}"
-  echo "harness       : ${HARNESS_URL:-none}"
   echo "repository    : $GH_REPO ($REPO_VISIBILITY), $(gh api "repos/$GH_REPO" --silent 2>/dev/null && echo "gh reaches it" || echo "gh CANNOT reach it")"
   echo "model         : ${FANDIAN_MODEL:-CLI default} (effort ${FANDIAN_EFFORT:-CLI default})"
   echo "run dir       : $RUN_DIR"

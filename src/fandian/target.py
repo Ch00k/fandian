@@ -22,13 +22,10 @@ The profile, `.fandian/profile.md`, has a header that wires the instance:
 
     [accounts]    from the seed, by a key a persona names: { email, password }
 
-    [harness]     optional; the page that shows what the instance's fake services received from
-                  the signed-in account and sets what they answer next
-      path        its path on the instance
-
-The header is fandian's alone. The body below it is the one part of the project the tester reads:
-why its user is there, in a few sentences addressed to the tester. Focuses are
-`.fandian/focus/<focus>.md`, each with a header naming the personas it is written for:
+The header is fandian's alone. The body below it is the one part of the profile the tester reads:
+why its user is there, addressed to the tester, and how to use the page that steers the instance's
+simulated services, if it has one. Focuses are `.fandian/focus/<focus>.md`, or a file anywhere in
+the same format, each with a header naming the personas it is written for:
 
     personas      a list of persona names; `run` refuses any other
 """
@@ -46,13 +43,16 @@ from .console import working
 DIRECTORY = ".fandian"
 
 _KEYS = {"repo": str, "instance": dict, "accounts": dict}
-_OPTIONAL_KEYS = {"mail": dict, "harness": dict}
+_OPTIONAL_KEYS = {"mail": dict}
 _INSTANCE_KEYS = {"command": str, "port": int, "health": str}
 _INSTANCE_OPTIONAL_KEYS = {"env": dict}
 _MAIL_KEYS = {"allowed_recipients": str}
 _ACCOUNT_KEYS = {"email": str, "password": str}
-_HARNESS_KEYS = {"path": str}
 _FOCUS_KEYS = {"personas": list}
+
+# A focus's name goes into a GitHub label (focus:<name>, at most 50 characters, in a
+# comma-separated list), the run directory's name and the agent's prompt.
+_FOCUS_NAME = re.compile("[a-z0-9-]{1,44}")
 
 
 class TargetError(Exception):
@@ -86,9 +86,7 @@ class Target:
     instance: Instance
     mail: Mail | None
     accounts: dict[str, Account]
-    # The harness's path on the instance, if it has one.
-    harness: str | None
-    # Why the user is there: the one part of the profile the tester reads.
+    # The profile's body, why the user is there: the one part of it the tester reads.
     motive: str
 
     @property
@@ -108,11 +106,14 @@ class Target:
         """The name of the setting that holds the GitHub token for this target's repository."""
         return f"GITHUB_TOKEN_{re.sub('[^A-Z0-9]', '_', self.repo.upper())}"
 
-    def focus_path(self, focus: str) -> Path:
-        return self.checkout / DIRECTORY / "focus" / f"{focus}.md"
-
     def personas_directory(self) -> Path:
         return self.checkout / DIRECTORY / "personas"
+
+
+@dataclass(frozen=True)
+class Focus:
+    name: str
+    body: str
 
 
 def slug(text: str) -> str:
@@ -184,29 +185,35 @@ def load(location: str) -> Target:
         header.check_keys(path, account, _ACCOUNT_KEYS, where=f"[accounts] {key} ")
         accounts[key] = Account(account["email"], account["password"])
 
-    harness = None
-    if "harness" in found:
-        header.check_keys(path, found["harness"], _HARNESS_KEYS, where="[harness] ")
-        harness = found["harness"]["path"]
-        if not harness.startswith("/"):
-            raise header.HeaderError(f"{path}: [harness] path must start with /")
-
     motive = header.body(path)
     if not motive.strip():
         raise header.HeaderError(f"{path}: its body, why the user is there, is empty")
 
-    return Target(root, found["repo"], instance, mail, accounts, harness, motive)
+    return Target(root, found["repo"], instance, mail, accounts, motive)
 
 
-def check_focus(target: Target, focus: str, persona: str) -> None:
-    """The focus exists in the target and is written for this persona."""
-    path = target.focus_path(focus)
+def load_focus(target: Target, given: str, persona: str) -> Focus:
+    """The focus `--focus` gives: a file's path when it ends in .md, and otherwise the name of one
+    of the target's own. It must be written for this persona."""
+    if given.endswith(".md"):
+        path = Path(given).expanduser()
+        name = path.stem
+    else:
+        path = target.checkout / DIRECTORY / "focus" / f"{given}.md"
+        name = given
+    if not _FOCUS_NAME.fullmatch(name):
+        raise TargetError(
+            f"{name!r} cannot name a focus: use 1 to 44 lowercase letters, digits and hyphens"
+            " (a path to a focus file ends in .md)"
+        )
+
     found = header.read(path)
     header.check_keys(path, found, _FOCUS_KEYS)
     if persona not in found["personas"]:
         raise header.HeaderError(
             f"{path}: written for {', '.join(found['personas']) or 'no persona'}, not {persona}"
         )
+    return Focus(name, header.body(path))
 
 
 def _git(*args: str) -> None:

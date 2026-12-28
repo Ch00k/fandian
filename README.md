@@ -31,12 +31,15 @@ Then fill in `.env`:
 ## Run
 
 ```
-fand run ~/projects/example newcomer                  # a session of the newcomer persona
-fand run https://github.com/owner/example newcomer    # the same, cloned from the repository
-fand run ~/projects/example newcomer --check          # start the instance, print the wiring, stop
-fand run ~/projects/example newcomer --charter        # show the charter the tester would get, paged
-fand run ~/projects/example newcomer --focus search    # one feature only
+fand run ~/projects/example newcomer                      # a session of the newcomer persona
+fand run https://github.com/owner/example newcomer        # the same, cloned from the repository
+fand run ~/projects/example newcomer --check              # start the instance, print the wiring, stop
+fand run ~/projects/example newcomer --charter            # show the charter the tester would get, paged
+fand run ~/projects/example newcomer --focus search       # one feature only: a focus of the project's
+fand run ~/projects/example newcomer --focus /tmp/x.md    # one feature only: a focus file from anywhere
 ```
+
+The project defines the personas and focuses. A `--focus` ending in `.md` is a path, and anything else a name.
 
 A repository is cloned into `~/.cache/fandian/` with your own git credentials, and brought up to date on each run.
 
@@ -64,7 +67,6 @@ checked the fix, or let the fix's pull request close it.
 
 - `charter/`: the tester's instructions, composed on the host with the project's profile, persona and focus, and mounted
   read-only into its container.
-- `personas/`: the generic personas. A project can add its own.
 - `Dockerfile`, `entrypoint.sh`, `progress.jq`: the tester's container and its live log.
 - `src/fandian/`: the `fand` command, and `mailbox.py`, the tester's mailbox, which runs from the tester's image.
   `make check` lints, type-checks and tests them.
